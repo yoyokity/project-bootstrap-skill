@@ -116,7 +116,7 @@ Run, in this order:
 
 1. `scripts/detect-env.ps1` — confirm tool resolution and versions.
 2. For junction mode: `Get-Item <each link> -Force | Select LinkType, Target` — every link must be a junction pointing at the chosen root.
-3. For a scaffolded project: `scripts/verify-project.ps1 -Path <project>`.
+3. For a scaffolded project: `scripts/verify-project.ps1 -Path <project>` — detects `package.json` (Node scripts) or `go.mod` (vet/build/test/gofmt).
 4. A real smoke test when the framework has a dev server (start, curl the URL, stop).
 
 Report template:
@@ -131,7 +131,7 @@ Undo:        vp implode; then delete junctions and target root
 
 ## Update / upgrade branch
 
-Triggered by: `vp upgrade`, `npm i -g <pkg>`, `pip install -U`, `cargo install`, framework major upgrade.
+Triggered by: `vp upgrade`, `npm i -g <pkg>`, `pip install -U`, `cargo install`, a Go MSI or `winget upgrade`, a `go.mod` `go` directive bump, framework major upgrade.
 
 Do not assume the previous mapping still holds. Run Phase 2 (rediscover), Phase 3 (snapshot), Phase 5 (upgrade), Phase 6 (audit). If a probe now points to a different directory, treat it as `new` in the diff and map it.
 
@@ -140,3 +140,5 @@ Do not assume the previous mapping still holds. Run Phase 2 (rediscover), Phase 
 For vp-managed toolchains: `vp implode` removes vp and its data. In junction mode this empties the target directory but leaves the junction in place; afterwards run `scripts/apply-junctions.ps1` to either recreate (empty) junctions for a future reinstall or delete the links and the target root. Delete links with `cmd /c rmdir "<link>"` — PowerShell 5.1's `Remove-Item` can fail on junctions.
 
 Always tell the user what will be deleted before suggesting `implode`.
+
+For Go: remove the junctions first, then uninstall the MSI — the uninstaller follows junctions and deletes the physical files on the target drive, leaving the link behind. The full sequence is in `references/languages/go.md` (Undo / upgrade ordering).

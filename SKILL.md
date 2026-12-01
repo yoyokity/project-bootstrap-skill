@@ -1,6 +1,6 @@
 ---
 name: project-bootstrap
-description: Install developer toolchains and scaffold new projects across languages and frameworks (TypeScript first; Python, Go, Rust reserved). Handles where tools live — default C: locations or junctions to a user-chosen root on another drive — by discovering official install paths before installing, then auditing real disk writes afterwards. Use whenever the user wants to set up a dev environment, install or update node/npm/pnpm/yarn/bun, configure a toolchain, free up C: space by moving tool directories, scaffold a Vite/Next/Vue/Node/Nest project, or says things like "set up my machine", "create a project from scratch", "install the TypeScript stack", even if they never say "bootstrap".
+description: Install developer toolchains and scaffold new projects across languages and frameworks (TypeScript and Go implemented; Python, Rust reserved). Handles where tools live — default C: locations or junctions to a user-chosen root on another drive — by discovering official install paths before installing, then auditing real disk writes afterwards. Use whenever the user wants to set up a dev environment, install or update node/npm/pnpm/yarn/bun or go, configure a toolchain, free up C: space by moving tool directories, scaffold a Vite/Next/Vue/Node/Nest or chi/Gin/Go project, or says things like "set up my machine", "create a project from scratch", "install the TypeScript stack", even if they never say "bootstrap".
 ---
 
 # Project Bootstrap
@@ -59,6 +59,8 @@ Run `scripts/snapshot-dirs.ps1 -Label before`. It records the top level of `%LOC
 
 Run `scripts/apply-junctions.ps1 -MappingsFile <file>`. It creates empty targets under the chosen root and links them. It is idempotent: existing correct junctions are skipped, real directories are migrated with `robocopy /MOVE` and then replaced.
 
+Entries under protected app roots (e.g. `%ProgramFiles%\Go` for GOROOT) come from `config.junction.protectedMappings`. Apply them from an **elevated** shell with `-AllowProtectedRoots`; the script still refuses the protected root itself and the Windows tree.
+
 ### Phase 5 — Install
 
 Follow the language guide (`references/languages/*.md`) for toolchain install and the framework guide for scaffolding. Prefer official installers and `create-*` CLIs over hand-written files.
@@ -76,7 +78,7 @@ For every newly created **real** directory (not a junction) under the watched ro
 ### Phase 7 — Verify
 
 - `scripts/detect-env.ps1` again: the tool must resolve from the expected location.
-- `scripts/verify-project.ps1 -Path <project>` for a scaffolded project: typecheck, lint, test, build — whichever scripts exist.
+- `scripts/verify-project.ps1 -Path <project>` for a scaffolded project: Node projects run whichever of typecheck/lint/test/build scripts exist; Go projects run `go vet`, `go build`, `go test`, and `gofmt -l`.
 - Report what was installed, where it physically lives, which junctions exist, and how to undo.
 
 ## Routing table
@@ -85,7 +87,7 @@ For every newly created **real** directory (not a junction) under the watched ro
 |---|---|---|
 | TypeScript | `references/languages/typescript.md` | `frameworks/typescript/`: vite-react, nextjs, vue-vite, hono-api, nestjs |
 | Python | `references/languages/python.md` (reserved) | — |
-| Go | `references/languages/go.md` | — |
+| Go | `references/languages/go.md` | `frameworks/go/`: chi, gin |
 | Rust | `references/languages/rust.md` (reserved) | — |
 
 Read only the rows you need. If the target language is not listed, say so and fall back to the language's official docs rather than inventing a guide.
@@ -109,6 +111,7 @@ Read priority: project override > user config > ask.
     "enabled": true,
     "targetRoot": "D:\\APP\\Programming\\Core",
     "mappings": [{ "c": "%LOCALAPPDATA%\\vite-plus", "target": "vite-plus" }],
+    "protectedMappings": [{ "c": "%ProgramFiles%\\Go", "target": "goroot" }],
     "updatedAt": "2026-11-28T13:00:00Z"
   },
   "network": { "proxy": "http://127.0.0.1:7890" }
@@ -116,6 +119,8 @@ Read priority: project override > user config > ask.
 ```
 
 Environment facts (which node is on PATH, whether vp manages it, admin rights, free disk) are always detected live by `scripts/detect-env.ps1`.
+
+`protectedMappings` holds links under protected app roots (GOROOT is the Go case). Applying them requires an elevated shell and `-AllowProtectedRoots`; they are kept separate from ordinary mappings so a routine non-elevated run never touches them.
 
 ## Update / upgrade rule
 

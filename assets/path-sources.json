@@ -91,18 +91,30 @@
       "displayName": "Go",
       "probe": [
         {
+          "url": "https://go.dev/doc/install",
+          "extract": "docs-path-table",
+          "hint": "MSI install location (C:\\Program Files\\Go) and the PATH entry it appends. GOROOT itself is derived from the executable path, not set as an env var."
+        },
+        {
+          "url": "https://pkg.go.dev/cmd/go",
+          "extract": "config-docs",
+          "hint": "GOPATH, GOMODCACHE, GOCACHE, GOROOT defaults on Windows and the env vars that override them; GOPRIVATE/GONOPROXY behavior."
+        },
+        {
           "url": "https://go.dev/ref/mod",
-          "extract": "env-command",
-          "hint": "GOMODCACHE and GOCACHE defaults on Windows; confirm with `go env GOMODCACHE GOCACHE`."
+          "extract": "config-docs",
+          "hint": "Module cache location, GOPROXY/GOPRIVATE, and GOTOOLCHAIN download behavior."
         }
       ],
       "paths": [
+        { "c": "%ProgramFiles%\\Go", "target": "goroot", "protectedRoot": true },
         { "c": "%USERPROFILE%\\go", "target": "gopath" },
         { "c": "%LOCALAPPDATA%\\go-build", "target": "go-build-cache" },
-        { "c": "%APPDATA%\\go", "target": "go-config" }
+        { "c": "%APPDATA%\\go", "target": "go-config" },
+        { "c": "%USERPROFILE%\\sdk", "target": "go-sdk", "optional": true }
       ],
       "lastVerified": "2026-11-28",
-      "notes": "Verified with go1.27.4 via `go env`: GOPATH=%USERPROFILE%\\go, GOMODCACHE=%GOPATH%\\pkg\\mod, GOCACHE=%LOCALAPPDATA%\\go-build. %APPDATA%\\go holds Go 1.23+ telemetry and `go env -w` config. GOROOT (C:\\Program Files\\Go from the MSI) is refused by apply-junctions (protected Program Files root); move+junction it with an elevated script and record it under junction.protectedMappings in config.json. MSI upgrades may replace the junction with a real directory; re-run the repair after every upgrade."
+      "notes": "Verified with go1.27.4 via `go env`: GOPATH=%USERPROFILE%\\go, GOMODCACHE=%GOPATH%\\pkg\\mod, GOCACHE=%LOCALAPPDATA%\\go-build. %APPDATA%\\go holds Go 1.23+ telemetry and `go env -w` config. %USERPROFILE%\\sdk exists only when golang.org/dl side-by-side versions are used (optional). GOROOT (C:\\Program Files\\Go from the MSI) is a protected-root entry: apply-junctions needs an elevated shell plus -AllowProtectedRoots, and the entry must be recorded under junction.protectedMappings in config.json. MSI upgrades may replace the junction with a real directory; re-run the repair after every upgrade. After uninstalling, check that the MSI did not follow the junction and delete the physical files on the target drive."
     },
     "rust": {
       "displayName": "Rust (rustup / cargo)",

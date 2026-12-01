@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "notes": "Registry of tool -> official sources used to discover where it writes files. 'paths' are LAST KNOWN hints only; always re-probe before junctioning and confirm against the fetched source. %VARS% are Windows environment variable references expanded at runtime.",
+  "tools": {
+    "vite-plus": {
+      "displayName": "Vite+ (vp)",
+      "probe": [
+        {
+          "url": "https://viteplus.dev/guide/global-cli",
+          "extract": "docs-path-table",
+          "hint": "Look for the split-layout table: Data/Bin/Cache/Config/State and the VP_HOME / VP_DATA_DIR overrides."
+        },
+        {
+          "url": "https://viteplus.dev/install.ps1",
+          "extract": "installer-script",
+          "hint": "The script computes the default install root; grep for LOCALAPPDATA, APPDATA, USERPROFILE and vite-plus."
+        }
+      ],
+      "paths": [
+        { "c": "%LOCALAPPDATA%\\vite-plus", "target": "vite-plus" },
+        { "c": "%APPDATA%\\vite-plus", "target": "vite-plus-config" }
+      ],
+      "lastVerified": "2026-11-28",
+      "notes": "Newer versions use a split layout (data/bin/cache/state under LOCALAPPDATA, config under APPDATA). Very old installs used a single ~/.vite-plus root. If VP_HOME is set, the single-root layout is used instead and only one directory exists."
+    },
+    "node-ecosystem": {
+      "displayName": "Node.js package managers (npm/pnpm/yarn/bun)",
+      "probe": [
+        {
+          "url": "https://docs.npmjs.com/cli/configuring-npm/folders",
+          "extract": "config-docs",
+          "hint": "npm cache location on Windows and the prefix / global install folder."
+        },
+        {
+          "url": "https://pnpm.io/configuring",
+          "extract": "config-docs",
+          "hint": "Global store directory and PNPM_HOME on Windows."
+        },
+        {
+          "url": "https://bun.com/docs/cli/install",
+          "extract": "config-docs",
+          "hint": "BUN_INSTALL default (~/.bun) and its install/global + cache subdirectories."
+        },
+        {
+          "url": "https://classic.yarnpkg.com/lang/en/docs/cli/cache/",
+          "extract": "config-docs",
+          "hint": "Yarn classic cache folder (%LOCALAPPDATA%\\Yarn) and YARN_CACHE_FOLDER."
+        },
+        {
+          "url": "https://nodejs.org/api/corepack.html",
+          "extract": "config-docs",
+          "hint": "COREPACK_HOME default; on Windows it is under %LOCALAPPDATA%\\node\\corepack."
+        }
+      ],
+      "paths": [
+        { "c": "%LOCALAPPDATA%\\npm-cache", "target": "npm-cache" },
+        { "c": "%APPDATA%\\npm", "target": "npm-global" },
+        { "c": "%APPDATA%\\npm-cache", "target": "npm-cache-roaming" },
+        { "c": "%LOCALAPPDATA%\\pnpm", "target": "pnpm" },
+        { "c": "%LOCALAPPDATA%\\Yarn", "target": "yarn" },
+        { "c": "%APPDATA%\\Yarn", "target": "yarn-config" },
+        { "c": "%USERPROFILE%\\.bun", "target": "bun" },
+        { "c": "%LOCALAPPDATA%\\node", "target": "node" },
+        { "c": "%LOCALAPPDATA%\\corepack", "target": "corepack" }
+      ],
+      "lastVerified": "2026-11-28",
+      "notes": "When a package manager is managed by Vite+ (vite-plus tool entry), the manager binaries live inside the vp data directory; these directories only hold caches, global packages, and config. Creating junctions for them is still useful because the managers write there."
+    },
+    "python": {
+      "displayName": "Python / pip / uv",
+      "probe": [
+        {
+          "url": "https://pip.pypa.io/en/stable/topics/caching/",
+          "extract": "config-docs",
+          "hint": "pip cache dir on Windows (%LOCALAPPDATA%\\pip\\Cache) and PIP_CACHE_DIR."
+        },
+        {
+          "url": "https://docs.astral.sh/uv/reference/environment/",
+          "extract": "config-docs",
+          "hint": "UV_CACHE_DIR default (%LOCALAPPDATA%\\uv\\cache)."
+        }
+      ],
+      "paths": [
+        { "c": "%LOCALAPPDATA%\\pip\\Cache", "target": "pip-cache" },
+        { "c": "%LOCALAPPDATA%\\uv\\cache", "target": "uv-cache" }
+      ],
+      "lastVerified": null,
+      "notes": "Reserved. Verify before use; pip's cache path varies between installations."
+    },
+    "go": {
+      "displayName": "Go",
+      "probe": [
+        {
+          "url": "https://go.dev/ref/mod",
+          "extract": "env-command",
+          "hint": "GOMODCACHE and GOCACHE defaults on Windows; confirm with `go env GOMODCACHE GOCACHE`."
+        }
+      ],
+      "paths": [
+        { "c": "%USERPROFILE%\\go", "target": "gopath" },
+        { "c": "%LOCALAPPDATA%\\go-build", "target": "go-build-cache" },
+        { "c": "%APPDATA%\\go", "target": "go-config" }
+      ],
+      "lastVerified": "2026-11-28",
+      "notes": "Verified with go1.27.4 via `go env`: GOPATH=%USERPROFILE%\\go, GOMODCACHE=%GOPATH%\\pkg\\mod, GOCACHE=%LOCALAPPDATA%\\go-build. %APPDATA%\\go holds Go 1.23+ telemetry and `go env -w` config. GOROOT (C:\\Program Files\\Go from the MSI) is refused by apply-junctions (protected Program Files root); move+junction it with an elevated script and record it under junction.protectedMappings in config.json. MSI upgrades may replace the junction with a real directory; re-run the repair after every upgrade."
+    },
+    "rust": {
+      "displayName": "Rust (rustup / cargo)",
+      "probe": [
+        {
+          "url": "https://doc.rust-lang.org/cargo/reference/config.html",
+          "extract": "config-docs",
+          "hint": "CARGO_HOME and RUSTUP_HOME defaults (%USERPROFILE%\\.cargo and %USERPROFILE%\\.rustup on Windows)."
+        }
+      ],
+      "paths": [
+        { "c": "%USERPROFILE%\\.cargo", "target": "cargo" },
+        { "c": "%USERPROFILE%\\.rustup", "target": "rustup" }
+      ],
+      "lastVerified": null,
+      "notes": "Reserved."
+    }
+  }
+}
